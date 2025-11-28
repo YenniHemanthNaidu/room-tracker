@@ -3,12 +3,13 @@
 Log each shared chore, award the right amount of points, and view a running
 leaderboard for every roommate. The UI is built with the Next.js App Router,
 Tailwind CSS (v4), and server actions that write directly to a local Postgres
-database—no logins or extra auth required.
+database.
 
 ### Features
 
 - Predefined list of kitchen and cleaning tasks with fractional point values
-- Form with name suggestions so roommates can quickly log their work
+- Fixed roommate list (Manikanta, Hemanth, Harish, Ravi, KV) to keep scoring
+  consistent
 - Live leaderboard that aggregates total points and completion counts
 - Recent activity feed for auditing the last eight submissions
 - Automatic Postgres schema creation (tables are created on first run)
