@@ -1,36 +1,63 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+## Room Task Tracker
 
-## Getting Started
+Log each shared chore, award the right amount of points, and view a running
+leaderboard for every roommate. The UI is built with the Next.js App Router,
+Tailwind CSS (v4), and server actions that write directly to a local Postgres
+database—no logins or extra auth required.
 
-First, run the development server:
+### Features
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Predefined list of kitchen and cleaning tasks with fractional point values
+- Form with name suggestions so roommates can quickly log their work
+- Live leaderboard that aggregates total points and completion counts
+- Recent activity feed for auditing the last eight submissions
+- Automatic Postgres schema creation (tables are created on first run)
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Requirements
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+- Node.js 18+
+- Local Postgres instance (tested with Postgres 15)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Setup
 
-## Learn More
+1. Copy the environment template and set your database string:
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   cp .env.example .env
+   # Update DATABASE_URL, e.g.
+   # postgresql://postgres:postgres@localhost:5432/roomtracker
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+2. Install dependencies:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   ```bash
+   npm install
+   ```
 
-## Deploy on Vercel
+3. Start the dev server:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   ```bash
+   npm run dev
+   ```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. Open http://localhost:3000 and start logging tasks.
+
+> The first write will automatically create two tables:
+> `housemates` (one row per roommate) and `task_logs`
+> (individual chore entries with timestamps and points).
+
+### Database Notes
+
+- All queries use the `pg` driver with pooled connections.
+- Schema creation happens via `ensureSchema()` before any read/write.
+- To inspect the data manually:
+
+  ```sql
+  SELECT * FROM housemates;
+  SELECT * FROM task_logs ORDER BY created_at DESC;
+  ```
+
+### Production
+
+- Set `DATABASE_URL` to a managed Postgres instance.
+- Tailwind is already configured; run `npm run build` then `npm start`.
