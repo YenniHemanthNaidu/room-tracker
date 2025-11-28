@@ -76,6 +76,7 @@ export default async function Home() {
     getServiceLeaderboard(),
     getRecentLogs(),
   ])
+  const netService = computeNetServicePoints(leaderboard, serviceBoard)
 
   return (
     <div className='min-h-screen bg-slate-50 py-12'>
@@ -184,6 +185,55 @@ export default async function Home() {
                 </div>
               )}
             </div>
+
+            <div className='rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/60'>
+              <div className='flex items-center justify-between'>
+                <div>
+                  <h2 className='text-lg font-semibold text-slate-900'>
+                    Net service balance
+                  </h2>
+                  <p className='text-sm text-slate-500'>
+                    Provided minus received points per roommate.
+                  </p>
+                </div>
+              </div>
+              {netService.length === 0 ? (
+                <p className='mt-8 text-sm text-slate-500'>
+                  Net balance will appear after services are logged.
+                </p>
+              ) : (
+                <div className='mt-6 overflow-x-auto'>
+                  <table className='min-w-full text-left text-sm'>
+                    <thead>
+                      <tr className='text-xs uppercase tracking-wide text-slate-500'>
+                        <th className='pb-3'>Roommate</th>
+                        <th className='pb-3 text-right'>Net points</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {netService.map((entry) => (
+                        <tr
+                          key={entry.name}
+                          className='border-t border-slate-100 text-slate-800'>
+                          <td className='py-3 font-medium'>{entry.name}</td>
+                          <td
+                            className={`py-3 text-right font-semibold ${
+                              entry.netPoints > 0
+                                ? 'text-green-600'
+                                : entry.netPoints < 0
+                                ? 'text-red-600'
+                                : 'text-slate-500'
+                            }`}>
+                            {entry.netPoints > 0 ? '+' : ''}
+                            {formatPoints(entry.netPoints)} pts
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
@@ -236,4 +286,35 @@ function formatTimestamp(value) {
     hour: 'numeric',
     minute: '2-digit',
   }).format(date)
+}
+
+function computeNetServicePoints(leaderboard, serviceBoard) {
+  const balance = new Map()
+
+  leaderboard.forEach((entry) => {
+    balance.set(entry.name, {
+      provided: entry.points,
+      received: 0,
+    })
+  })
+
+  serviceBoard.forEach((entry) => {
+    const existing = balance.get(entry.name) ?? { provided: 0, received: 0 }
+    balance.set(entry.name, {
+      provided: existing.provided,
+      received: entry.points,
+    })
+  })
+
+  return Array.from(balance.entries())
+    .map(([name, value]) => ({
+      name,
+      netPoints: Number(value.provided - value.received),
+    }))
+    .sort((a, b) => {
+      if (b.netPoints === a.netPoints) {
+        return a.name.localeCompare(b.name)
+      }
+      return b.netPoints - a.netPoints
+    })
 }
