@@ -101,6 +101,11 @@ export default function TaskForm({ tasks, housemates }) {
             Choose your name, tap + on every task you finished, and save once to
             add everything at the same time.
           </p>
+          {housemates.length === 0 && (
+            <p className='mt-2 text-sm text-amber-700'>
+              Add at least one roommate before logging chores.
+            </p>
+          )}
         </div>
 
         <div className='space-y-2'>
@@ -113,13 +118,16 @@ export default function TaskForm({ tasks, housemates }) {
             id='housemateName'
             name='housemateName'
             required
+            disabled={housemates.length === 0}
             value={selectedName}
             onChange={(event) => setSelectedName(event.target.value)}
             className={`w-full rounded-xl border border-zinc-200 px-3 py-2 text-base outline-none ring-2 ring-transparent transition focus:border-blue-500 focus:ring-blue-100 ${
               selectedName ? 'text-slate-900' : 'text-slate-400'
             }`}>
             <option value='' disabled>
-              Choose your name
+              {housemates.length === 0
+                ? 'No roommates available'
+                : 'Choose your name'}
             </option>
             {housemates.map((name) => (
               <option key={name} value={name}>
@@ -127,6 +135,20 @@ export default function TaskForm({ tasks, housemates }) {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className='space-y-2'>
+          <label className='text-sm font-medium text-zinc-800' htmlFor='remarks'>
+            Remarks (optional)
+          </label>
+          <textarea
+            id='remarks'
+            name='remarks'
+            maxLength={300}
+            rows={2}
+            placeholder='Add a short note for this task session'
+            className='w-full rounded-xl border border-zinc-200 px-3 py-2 text-sm text-slate-900 outline-none ring-2 ring-transparent transition focus:border-blue-500 focus:ring-blue-100'
+          />
         </div>
 
         <div className='space-y-3'>
@@ -147,7 +169,9 @@ export default function TaskForm({ tasks, housemates }) {
                     <CounterButton
                       label='Decrease'
                       onClick={() => adjustTask(task.code, -1)}
-                      disabled={taskCounts[task.code] === 0}
+                      disabled={
+                        housemates.length === 0 || taskCounts[task.code] === 0
+                      }
                       symbol='−'
                     />
                     <span className='w-6 text-center text-lg font-semibold text-slate-900'>
@@ -156,6 +180,7 @@ export default function TaskForm({ tasks, housemates }) {
                     <CounterButton
                       label='Increase'
                       onClick={() => adjustTask(task.code, 1)}
+                      disabled={housemates.length === 0}
                       symbol='+'
                     />
                   </div>
@@ -173,30 +198,34 @@ export default function TaskForm({ tasks, housemates }) {
             Who gets the service?
           </p>
           <div className='flex flex-wrap gap-2 rounded-2xl border border-zinc-200 bg-white/80 px-4 py-3'>
-            {housemates.map((roommate) => {
-              const active = beneficiaries.includes(roommate)
-              const disableRemoval = active && beneficiaries.length === 1
+            {housemates.length === 0 ? (
+              <p className='text-xs text-slate-500'>No beneficiaries available.</p>
+            ) : (
+              housemates.map((roommate) => {
+                const active = beneficiaries.includes(roommate)
+                const disableRemoval = active && beneficiaries.length === 1
 
-              return (
-                <button
-                  key={roommate}
-                  type='button'
-                  aria-pressed={active}
-                  disabled={disableRemoval}
-                  onClick={() =>
-                    active && disableRemoval
-                      ? undefined
-                      : toggleBeneficiary(roommate)
-                  }
-                  className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                    active
-                      ? 'border-blue-200 bg-blue-100 text-blue-800'
-                      : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
-                  } ${disableRemoval ? 'opacity-50' : ''}`}>
-                  {roommate}
-                </button>
-              )
-            })}
+                return (
+                  <button
+                    key={roommate}
+                    type='button'
+                    aria-pressed={active}
+                    disabled={disableRemoval}
+                    onClick={() =>
+                      active && disableRemoval
+                        ? undefined
+                        : toggleBeneficiary(roommate)
+                    }
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
+                      active
+                        ? 'border-blue-200 bg-blue-100 text-blue-800'
+                        : 'border-slate-200 bg-white text-slate-500 hover:border-slate-300'
+                    } ${disableRemoval ? 'opacity-50' : ''}`}>
+                    {roommate}
+                  </button>
+                )
+              })
+            )}
           </div>
           <p className='text-xs text-slate-500'>
             We’ll split the points evenly across everyone selected above for
@@ -216,7 +245,7 @@ export default function TaskForm({ tasks, housemates }) {
         </div>
 
         <div className='flex flex-wrap items-center gap-3'>
-          <SubmitButton disabled={totalTasks === 0} />
+          <SubmitButton disabled={totalTasks === 0 || housemates.length === 0} />
           {state?.error && (
             <p className='text-sm text-red-500'>{state.error}</p>
           )}
