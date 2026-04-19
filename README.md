@@ -8,8 +8,7 @@ database.
 ### Features
 
 - Predefined list of kitchen and cleaning tasks with fractional point values
-- Fixed roommate list (Manikanta, Hemanth, Harish, Ravi, KV) to keep scoring
-  consistent
+- Roommate management: add new roommates or remove inactive ones from the UI
 - Live leaderboard that aggregates total points and completion counts
 - Recent activity feed for auditing the last eight submissions
 - Automatic Postgres schema creation (tables are created on first run)
@@ -43,9 +42,10 @@ database.
 
 4. Open http://localhost:3000 and start logging tasks.
 
-> The first write will automatically create two tables:
-> `housemates` (one row per roommate) and `task_logs`
-> (individual chore entries with timestamps and points).
+> The first run will automatically create three tables:
+> `housemates` (roommate roster with active/inactive status),
+> `task_logs` (individual chore entries with timestamps and points), and
+> `task_beneficiaries` (service recipients and split point shares).
 
 ### Database Notes
 

@@ -1,9 +1,24 @@
+import Link from 'next/link'
+import HousemateManager from '@/components/housemate-manager'
 import TaskForm from '@/components/task-form'
 import { ensureSchema, pool } from '@/lib/db'
-import { HOUSEMATES } from '@/lib/housemates'
-import { TASKS, formatPoints, findTaskByCode } from '@/lib/tasks'
+import { TASKS, formatPoints } from '@/lib/tasks'
 
 export const dynamic = 'force-dynamic'
+
+async function getActiveHousemates() {
+  await ensureSchema()
+  const result = await pool.query(
+    `
+      SELECT name
+      FROM housemates
+      WHERE active = TRUE
+      ORDER BY name ASC
+    `
+  )
+
+  return result.rows.map((row) => row.name)
+}
 
 async function getLeaderboard() {
   await ensureSchema()
@@ -14,6 +29,7 @@ async function getLeaderboard() {
            COUNT(l.id) AS task_count
     FROM housemates h
     LEFT JOIN task_logs l ON l.housemate_id = h.id
+    WHERE h.active = TRUE
     GROUP BY h.id
     ORDER BY total_points DESC, h.name ASC
   `)
@@ -33,6 +49,8 @@ async function getServiceLeaderboard() {
            COUNT(b.id) AS benefit_count,
            COALESCE(SUM(b.share), 0) AS total_points
     FROM task_beneficiaries b
+    JOIN housemates h ON h.name = b.name
+    WHERE h.active = TRUE
     GROUP BY b.name
     ORDER BY total_points DESC, b.name ASC
   `)
@@ -44,37 +62,11 @@ async function getServiceLeaderboard() {
   }))
 }
 
-async function getRecentLogs() {
-  await ensureSchema()
-  const result = await pool.query(
-    `
-      SELECT l.id,
-             h.name,
-             l.task_code,
-             l.points,
-             l.created_at
-      FROM task_logs l
-      JOIN housemates h ON h.id = l.housemate_id
-      ORDER BY l.created_at DESC
-      LIMIT 8
-    `
-  )
-
-  return result.rows.map((row) => ({
-    id: row.id,
-    name: row.name,
-    taskCode: row.task_code,
-    taskLabel: findTaskByCode(row.task_code)?.label ?? row.task_code,
-    points: Number(row.points ?? 0),
-    createdAt: row.created_at,
-  }))
-}
-
 export default async function Home() {
-  const [leaderboard, serviceBoard, recentLogs] = await Promise.all([
+  const [housemates, leaderboard, serviceBoard] = await Promise.all([
+    getActiveHousemates(),
     getLeaderboard(),
     getServiceLeaderboard(),
-    getRecentLogs(),
   ])
   const netService = computeNetServicePoints(leaderboard, serviceBoard)
 
@@ -94,8 +86,39 @@ export default async function Home() {
           </p>
         </header>
 
+        <section className='rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/60'>
+          <div className='flex items-center justify-between gap-3'>
+            <div>
+              <h2 className='text-base font-semibold text-slate-900'>
+                Detailed involvement view
+              </h2>
+              <p className='text-sm text-slate-500'>
+                Open the full + / - task ledger with pagination.
+              </p>
+            </div>
+            <Link
+              href='/involvement'
+              className='inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500'>
+              Open involvement ledger
+            </Link>
+          </div>
+        </section>
+
+        <details className='rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm shadow-zinc-200/60'>
+          <summary className='cursor-pointer list-none'>
+            <span className='inline-flex items-center justify-center rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-500'>
+              Manage roommates
+            </span>
+          </summary>
+          <div className='mt-4'>
+            <HousemateManager housemates={housemates} />
+          </div>
+        </details>
+
         <div className='grid gap-6 lg:grid-cols-[2fr_1fr]'>
-          <TaskForm tasks={TASKS} housemates={HOUSEMATES} />
+          <div className='flex flex-col gap-6'>
+            <TaskForm tasks={TASKS} housemates={housemates} />
+          </div>
           <div className='flex flex-col gap-6'>
             <div className='rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/60'>
               <div className='flex items-center justify-between'>
@@ -237,55 +260,9 @@ export default async function Home() {
           </div>
         </div>
 
-        <section className='rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-200/60'>
-          <div className='flex items-center justify-between'>
-            <div>
-              <h2 className='text-lg font-semibold text-slate-900'>
-                Recent activity
-              </h2>
-              <p className='text-sm text-slate-500'>Latest 8 submissions.</p>
-            </div>
-          </div>
-          {recentLogs.length === 0 ? (
-            <p className='mt-8 text-sm text-slate-500'>
-              Task history will show up here.
-            </p>
-          ) : (
-            <ul className='mt-6 space-y-4'>
-              {recentLogs.map((log) => (
-                <li
-                  key={log.id}
-                  className='rounded-xl border border-slate-100 p-3'>
-                  <div className='flex items-center justify-between text-sm'>
-                    <p className='font-medium text-slate-900'>{log.name}</p>
-                    <span className='text-xs text-slate-500'>
-                      {formatTimestamp(log.createdAt)}
-                    </span>
-                  </div>
-                  <div className='mt-1 flex items-center justify-between'>
-                    <p className='text-sm text-slate-600'>{log.taskLabel}</p>
-                    <span className='text-sm font-semibold text-blue-600'>
-                      +{formatPoints(log.points)} pts
-                    </span>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
       </div>
     </div>
   )
-}
-
-function formatTimestamp(value) {
-  const date = new Date(value)
-  return new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(date)
 }
 
 function computeNetServicePoints(leaderboard, serviceBoard) {
